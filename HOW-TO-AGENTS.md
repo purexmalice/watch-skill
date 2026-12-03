@@ -5,7 +5,7 @@ These agents can run code, so this is the full version. Gemini watches the video
 ## Set up (3 minutes)
 You need a free Gemini key. It's what lets your AI actually watch videos. Get it first (see `HOW-TO-GET-A-GEMINI-KEY.md`), then do this.
 
-1. Download `watch-skill.zip` and keep it as a zip. Open your agent (Claude Code, Codex, Hermes or any agent that works in a folder) in the folder where you saved it.
+1. Download `watch-skill.zip` and keep it as a zip. No agent yet? Get one, free: Codex from OpenAI (https://openai.com/codex/) or the Claude desktop app with Claude Code from Anthropic (https://claude.com/download). Open it (in Claude, open the Code tab), then drop the zip in or open the folder you saved it in. Using Hermes or another agent that works in a folder? Open it in that folder.
 2. Say this:
 
 > Install the watch skill from watch-skill.zip for me.

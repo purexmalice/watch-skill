@@ -1,11 +1,11 @@
 # Get a free Gemini key
 
-This is the free key that lets your AI actually watch videos: the clicks, settings and on-screen text. Your AI also knows when a video is talk-only and the transcript is enough, and it tells you each time which it used and why. The paste routes use the free Gemini app and need no key.
+This is the free key that lets your AI actually watch videos: the clicks, settings and on-screen text. Your AI also knows when a video is talk-only and the transcript is enough, and it tells you each time which it used and why. The fallback for phones and locked computers uses the free Gemini app and needs no key.
 
 1. Go to https://aistudio.google.com/apikey and sign in with a Google account.
 2. Accept the terms if it asks.
 3. Click **Create API key**. Copy it.
-4. Give it to your AI. Open Claude Code, Codex or Hermes in the folder where you saved `watch-skill.zip` and say: "Install the watch skill from watch-skill.zip for me. Here's my Gemini key: PASTE-YOUR-KEY-HERE"
+4. Give it to your AI. Open Codex or the Claude desktop app (Code tab), drop in `watch-skill.zip` and say: "Install the watch skill from watch-skill.zip for me. Here's my Gemini key: PASTE-YOUR-KEY-HERE"
 5. Your AI saves the key in a private file, tests it and tells you the result in plain words. You want to hear "Key works". That only happens when Gemini really answered.
    - If it says it couldn't reach Gemini, check your internet connection and ask it to test again.
    - If it says Gemini didn't accept the key, make a new one on the same page and give your AI the new one.
