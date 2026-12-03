@@ -1,0 +1,7 @@
+# Keeps your Gemini key out of Git. Keep this file next to watch.py.
+.env
+*.env
+!.env.example
+__pycache__/
+*.pyc
+.DS_Store

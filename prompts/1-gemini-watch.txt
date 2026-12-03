@@ -1,0 +1,18 @@
+Watch this whole video closely, then write the method as a step-by-step guide someone could follow without seeing the video.
+
+Rules:
+- Cover every action in order: each click, menu, button, setting, toggle, command, file name, value and on-screen text. Quote on-screen text exactly.
+- Put a timestamp in [MM:SS] at the start of every step.
+- Include what the speaker says only when it explains why a step matters or changes what you should do.
+- If something isn't shown or you can't read it, write "not shown" or "unclear". Never guess a value.
+- Skip sponsor reads and intros unless they change the method.
+
+Format:
+GOAL: one sentence on what the video teaches you to do.
+NEEDS: tools, accounts, files and settings required before step 1.
+STEPS: numbered, each with [timestamp], the exact action, and the exact setting or text involved.
+PITFALLS: mistakes, warnings or "don't do this" moments from the video, with timestamps.
+NOT SHOWN: anything a person would need that the video skips.
+
+The video link is:
+PASTE THE YOUTUBE LINK HERE
