@@ -429,7 +429,7 @@ def generate(models, parts, low_res, is_youtube=False, tries=3):
 
 # ---------------- transcript route (no key) ----------------
 EXIT_NO_TRANSCRIPT = 3   # no captions exist: the video needs Gemini
-EXIT_FETCH_FAILED = 4    # captions may exist but couldn't be fetched (network, or YouTube changed): paste the transcript by hand
+EXIT_FETCH_FAILED = 4    # captions may exist but couldn't be fetched (network, or YouTube changed): retry, or use Gemini
 INNERTUBE = "https://www.youtube.com/youtubei/v1/player?prettyPrint=false"
 ANDROID = {"clientName": "ANDROID", "clientVersion": "20.10.38", "androidSdkVersion": 34, "hl": "en"}
 ANDROID_UA = "com.google.android.youtube/20.10.38 (Linux; U; Android 14) gzip"
@@ -639,8 +639,8 @@ def run_transcript(a, src):
         info = get_transcript(vid)
     except FetchFailed as e:
         print(f"FETCH_FAILED: couldn't get the transcript. {e}\n"
-              "This doesn't mean the video has no captions. For a talk-only video, open it on YouTube, tap \"...more\", tap \"Show transcript\", copy it all and paste it here.\n"
-              "Only use Gemini if the video has to be seen on screen, or you want it watched.", file=sys.stderr)
+              "This doesn't mean the video has no captions. Try again in a minute.\n"
+              "If it keeps failing, have Gemini watch the video instead (needs the free key).", file=sys.stderr)
         return EXIT_FETCH_FAILED
     except NoTranscript as e:
         t = e.info

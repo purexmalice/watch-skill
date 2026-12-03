@@ -3,22 +3,16 @@
 These agents can run code, so this is the full version. Gemini watches the video for you, the clicks, settings and on-screen text. It also knows when it doesn't need to: for a talk or a podcast it reads the transcript instead. Either way it tells you which it used and why, then saves a skill file for you.
 
 ## Set up (3 minutes)
-You need a free Gemini key. It's what lets your AI actually watch videos. Get it first (see `HOW-TO-GET-A-GEMINI-KEY.md`), then do this.
-
-1. Download `watch-skill.zip` and keep it as a zip. No agent yet? Get one, free: Codex from OpenAI (https://openai.com/codex/) or the Claude desktop app with Claude Code from Anthropic (https://claude.com/download). Open it (in Claude, open the Code tab), then drop the zip in or open the folder you saved it in. Using Hermes or another agent that works in a folder? Open it in that folder.
+1. Download `watch-skill.zip` and keep it as a zip. Open Codex or Claude Code (in the Claude desktop app, open the Code tab), then drop the zip in. Using Hermes or another agent that works in a folder? Open it in the folder you saved the zip in. No agent yet? Codex: https://openai.com/codex/ or Claude desktop app: https://claude.com/download
 2. Say this:
 
-> Install the watch skill from watch-skill.zip for me.
+> Install the watch skill.
 
 Your agent puts the skill where it keeps skills and checks that Python is there. You don't make any files and you don't run anything.
 
-3. Your agent asks for your Gemini key. Paste it, or put it in your first message:
+3. Right away your agent walks you to the free Gemini key (the link and the three clicks) and asks you to paste it. It saves it in a private file, tests it and tells you "Key works". Then it asks for your first YouTube link.
 
-> Here's my Gemini key: PASTE-YOUR-KEY-HERE
-
-Your agent saves it in a private file, tests it and tells you "Key works".
-
-No key yet? You can add it any time. Your agent asks the first time a video needs watching, and until then it can read transcripts.
+No key yet? Say so. It still works on transcripts it pulls itself, and asks again the first time a video needs watching.
 
 If you need Python (3.9 or newer), your agent tells you and points you to the official download page, python.org/downloads. Install it from there, then open your agent again.
 
@@ -32,6 +26,9 @@ If your agent doesn't pick up skills on its own, say: "Read the watch skill and 
 For a file on your computer: "Use the watch skill on /path/to/video.mp4."
 
 For a question: "Use the watch skill on this link and tell me which settings they change."
+
+## The eyes-closed rule
+If you could learn it with your eyes closed, the transcript is enough: copy and email writing, strategy, podcasts, interviews, talks. If you'd need to see the screen (clicking through software, design, site builders, editing, on-screen code), Gemini has to watch it. Say "watch it properly" any time and it sends the video to Gemini anyway.
 
 ## How it picks
 1. It pulls the transcript first. That's free and fast, and it's how it checks whether the video has to be seen.
@@ -53,11 +50,14 @@ To see the evidence yourself, ask your agent to show you the transcript and the 
 - It asks before it overwrites a skill with the same name.
 
 ## Good to know
+- Auto-generated captions can have mistakes. Check any name, number or setting in the finished skill against the video before you rely on it.
+- Very quick clicks can slip by, so check anything important against the video.
+- On Google's free tier, what you send may be used to improve Google's products and read by reviewers. Skip private video.
 - YouTube links must be public. Private and removed videos fail with a clear message. A video with no captions goes to Gemini.
 - Long videos: over 90 minutes it warns you and drops picture detail. Over 3 hours it stops. Ask your agent to watch just part of it.
 - Gemini reads about 1 frame a second. For fast clicking, your agent can re-watch a short stretch at a higher frame rate, which uses more of your free quota.
 - Video files you give Gemini are uploaded to Google. Google keeps them for up to 48 hours at most, and the script deletes your copy right after. Keep private recordings out of it.
-- If the transcript can't be fetched, it doesn't mean there are no captions. Paste YouTube's "Show transcript" text to your agent for a talk-only video.
+- If the transcript can't be fetched, it doesn't mean there are no captions. Your agent tries again, or has Gemini watch it.
 - Gemini is often busy. The script retries with a pause, then tries the next model on its own.
 - To watch a different video, or just part of one, ask your agent. It does the rest.
 - If Gemini says you've hit the free-tier limit, the daily limit resets at midnight Pacific time.

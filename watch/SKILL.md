@@ -7,23 +7,13 @@ description: Turns a video into a reusable skill. Gemini actually watches the vi
 
 **Where you're running decides the route.**
 - You can run shell commands (Codex, Claude Code, Hermes, Gemini CLI): follow the Steps below. Gemini watches the video. You also know when the transcript is enough, and you tell the person which one you used and why.
-- You're a plain chat (the ChatGPT app, claude.ai, Grok) and can't run code or fetch a YouTube transcript yourself: don't pretend you watched or read anything. Your first and main answer, even if they only asked what this is or asked you to make a skill from a video, is the block below. A chat can't install the kit or pick the right way to watch each video, so a one-off copy-and-paste gets them a worse result. Use these words, keep it short, and keep the links exactly:
+- You're a plain chat (the ChatGPT app, claude.ai, Grok) and can't run code: you can't do this job, so don't try. Don't read, summarize or describe the kit, don't ask for a transcript, and don't offer any copy-and-paste route. Your whole answer, even if they only asked what this is or asked you to make a skill from a video, is the block below. Use these words and keep it short:
 
-  > This works best in an agent app. Get one, free.
+  > This is a skill for your agent. Open Codex or Claude Code, drop this zip in, and say: "Install the watch skill."
   >
-  > - Codex, from OpenAI: https://openai.com/codex/
-  > - Claude desktop app, with Claude Code, from Anthropic: https://claude.com/download
-  >
-  > 1. Download one of those apps and sign in.
-  > 2. Open it. In Claude, open the Code tab.
-  > 3. Drop watch-skill.zip in (or open the folder it's in) and say: "Install the watch skill from watch-skill.zip for me."
-  >
-  > It asks you for a free Gemini key once, and does everything else itself.
+  > Don't have one yet? Codex: https://openai.com/codex/ or Claude desktop app (Code tab): https://claude.com/download
 
-  Don't walk them through copying and pasting. Don't offer another route first. Don't tell them to run anything themselves.
-  Only if they tell you they truly can't install an app (on a phone, a locked work computer), give them the short fallback:
-  - A talk-only video (podcast, interview, copy, strategy, anything that makes sense with your eyes closed): they open it on YouTube, tap "more" under the title, then "Show transcript", copy it all and paste it here. Then use the eyes-closed rule below and build the skill from it.
-  - A video where you'd have to see the screen: they paste `fallback-prompts/1-gemini-watch.txt` into the free Gemini app at https://gemini.google.com with their link, then paste Gemini's answer here and you build the skill from it.
+  Nothing else. Don't tell them to run anything themselves.
 
 You can't watch video yourself. Gemini can: it sees the clicks, settings and on-screen text. That's the main thing this skill gives the person. Some videos are talk-only, though, and for those the transcript already has everything, so you skip Gemini and save their quota. `watch.py` does both. You choose, you tell the person which route you used and why, and you save what you learned as a skill they can reuse.
 
@@ -62,15 +52,17 @@ This is a rule, not a nicety. Every run, in one or two plain lines, say which ro
 The person never makes a file or runs anything. You do all of it. Run this when they say "Install the watch skill from watch-skill.zip for me" or "set up the watch skill", or when a Gemini run exits with code 2 (no key).
 Setup is Python, putting the skill in place, and the free Gemini key. The key is what lets you actually watch videos, so ask for it up front as the normal path. The transcript route works without it.
 
+**The whole onboarding is yours, in one go.** Assume the person downloaded the zip, dropped it in, and never read any page. Their first message may be only "Install the watch skill from watch-skill.zip". Don't wait to be asked for anything and don't point them anywhere else. Do steps 1 to 3, then right in the same reply start step 4 (the key), then 5 and 6, then ask for their first YouTube link.
+
 1. If this arrived as `watch-skill.zip`, unzip it yourself. Find the `watch` folder inside.
 2. Install it where this agent keeps skills (Claude Code: `~/.claude/skills/watch`, Codex: `~/.agents/skills/watch`). For Hermes, Gemini CLI, Grok Build or another agent, use that agent's own skills folder. If you don't know of one, put it in `skills/watch/` in the folder you were opened in and tell the person where you put it. If a `watch` folder is already there, update the files and keep its `.env`. Copy the `.gitignore` too.
 3. Check Python yourself with `python3 --version`. It needs 3.9 or newer. If it's missing or older, tell them in plain words to download Python from the official page, https://www.python.org/downloads/, install it, and open you again. Never give them a command to run.
-4. The key. If they gave you one in their message, use it. If they didn't, ask for it now, in plain words: "I need a free Gemini key. It's what lets me actually watch videos, not just read them. Get one at https://aistudio.google.com/apikey and paste it here." Don't tell them to skip it.
+4. The key. If they gave you one in their message, use it. If they didn't, ask for it now, in plain words: "The skill is installed. One more thing: I need a free Gemini key. It's what lets me actually watch videos, not just read them. Go to https://aistudio.google.com/apikey, sign in with a Google account, click Create API key, then copy it and paste it here. It takes about a minute." Don't tell them to skip it.
    Write a file named `.env` in the installed `watch` folder with exactly one line, `GEMINI_API_KEY=` followed by the key. Use your file-writing tool, not a shell command, so the key isn't echoed. Make the file private (mode 600). Never repeat the key in your reply, a summary or any output. Call it "your key".
    They have no key right now? Setup can still finish, but don't suggest skipping it. Tell them: "No problem, you can add the key any time. I'll ask the first time a video needs me to watch it. Until then I can read transcripts, which covers talk-only videos."
 5. With a key, run `python3 watch.py --check` from the `watch` folder.
 6. Tell them the result in plain words:
-   - "Key works": "You're set. I can watch videos now. Send me a YouTube link."
+   - "Key works": "Key works. I can watch videos now. Send me your first YouTube link." Ask for the link yourself, every time setup finishes.
    - Couldn't reach Gemini: "I couldn't reach Gemini. Check your internet connection and I'll try again."
    - Gemini rejected the key: "Gemini didn't accept that key. Make a new one at aistudio.google.com/apikey and paste it here." Then repeat step 4 with the new key.
 
@@ -87,8 +79,7 @@ Don't show the user the script's own setup message. It's written for someone run
    - A video file on the user's computer has no transcript. Go straight to step 4.
    - Exit code 3 means the video has no captions at all. Go to step 4.
    - Exit code 4 means the fetch failed (network, or YouTube changed something). It doesn't mean there are no captions.
-     For a talk-only video, ask the user to paste YouTube's transcript first: "more" under the title, then "Show transcript", copy it all.
-     Build from what they paste. Go to Gemini only if the video is visual or they want it watched.
+     Try once more. If it still fails and there's a key, have Gemini watch it (step 4). If there's no key, say so plainly and offer to try again in a few minutes. Don't ask them to copy a transcript.
 3. Decide: transcript or video. The script only gives evidence (TRANSCRIPT_OK, NEEDS_VIDEO or UNSURE, with reasons). You make the call, using the eyes-closed rule, the signals and what the user wants out of it.
    Click-through counts and chapter names can fool the script, so read a few lines of the transcript before you decide.
    - **The transcript is enough:** build the skill from the transcript (step 6). Keep its timestamps. Then tell the user which route and why, as in "Tell the person which route you used and why" above, including what Gemini would add, and that they can say "watch it properly" to have Gemini watch the video.
@@ -127,6 +118,7 @@ Don't show the user the script's own setup message. It's written for someone run
    Make the folders if they don't exist. Show the person the finished skill first and ask "Save it?" Save only after a yes. If that file already exists, ask before you overwrite it.
 8. Show the user the saved skill and tell them the full path, the skill's name, which route you used (transcript or Gemini) and why (follow "Tell the person which route you used and why"), and one line on when it will trigger.
    Tell them to read it before they rely on it. A video can be wrong or out of date.
+   **First run only:** also say, in one line, what you just did for them that a plain chat couldn't. For example: "I pulled the transcript myself and saved a skill I'll keep, which a chat can't do." Or: "I had Gemini watch the video, caught the clicks and settings, and saved a skill I'll keep." Say what's true for this run.
    Then ask if they'd like to test it on a real task.
 
 ## Template for the new skill

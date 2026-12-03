@@ -309,7 +309,7 @@ def fail_run(argv, player_exc=None, text_exc=None, text=CAP3):
         w.fetch_player, w.fetch_text, w.load_key = real
     return code, out.getvalue(), err.getvalue()
 code, out, err = fail_run([YT, "--transcript"], player_exc=w.FetchFailed("Couldn't reach YouTube (down)."))
-check("fetch failure: exit 4 (not 3), says it doesn't mean no captions, points to Show transcript", code == 4 and "FETCH_FAILED" in err and "doesn't mean" in err and "Show transcript" in err and "NO_TRANSCRIPT" not in err, err)
+check("fetch failure: exit 4 (not 3), says it doesn't mean no captions, says retry or use Gemini, no paste step", code == 4 and "FETCH_FAILED" in err and "doesn't mean" in err and "Show transcript" not in err and "paste" not in err and "NO_TRANSCRIPT" not in err, err)
 code, out, err = fail_run([YT, "--transcript"], text_exc=urllib.error.URLError("boom"))
 check("caption download fails: exit 4, not 3", code == 4 and "couldn't download" in err)
 code, out, err = fail_run([YT, "--transcript"], text="<garbage")
