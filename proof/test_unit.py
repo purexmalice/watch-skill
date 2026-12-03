@@ -62,6 +62,14 @@ w.time.sleep = lambda s: SLEEPS.append(s)
 w.random.uniform = lambda a, b: 0
 w.youtube_check = lambda vid: ("Fake title", FAKE_MIN[0])
 FAKE_MIN = [5]
+TR = {"mode": "ok"}   # what the stubbed transcript fetch does inside run(): ok | nocap | fail | boom
+def fake_get_transcript(vid):
+    if TR["mode"] == "nocap": raise w.NoTranscript({"title": "T", "seconds": 120})
+    if TR["mode"] == "fail": raise w.FetchFailed("Couldn't reach YouTube (down).")
+    return {"title": "Fake title", "seconds": 120, "chapters": [], "language": "en", "auto": True,
+            "cues": [(0.0, "Hello and welcome"), (30.0, "now click the gear icon"), (95.0, "that's it")]}
+REAL_GT = w.get_transcript
+w.get_transcript = fake_get_transcript
 
 
 def run(argv, scripts=None, minutes=5, env_key=FAKE):
@@ -104,7 +112,7 @@ check("404 and quota-0 models skipped with no waiting", code == 0 and "pro answe
 code, out, err = run([YT], {m: [(503, "busy")] for m in ["gemini-flash-latest", "gemini-3.8-flash", "gemini-2.5-pro"]})
 check("all models busy: exit 1 with plain message", code == 1 and "Wait a few minutes" in err and "Traceback" not in err)
 code, out, err = run([YT], {m: [(429, "You exceeded your current quota")] * 3 for m in ["gemini-flash-latest", "gemini-3.8-flash", "gemini-2.5-pro"]})
-check("all models out of quota: says free-tier limit and reset time, not 'Google is busy'", code == 1 and "free-tier limit" in err and "midnight Pacific" in err and "Traceback" not in err)
+check("all models out of quota: says free-tier limit and reset time, not 'Google is busy'", code == 1 and "free daily limit is used up" in err and "midnight Pacific" in err and "Traceback" not in err)
 
 # 6 private/removed video (403 on two models)
 code, out, err = run([YT], {m: [(403, "The caller does not have permission")] for m in ["gemini-flash-latest", "gemini-3.8-flash", "gemini-2.5-pro"]})
@@ -197,7 +205,7 @@ with tempfile.TemporaryDirectory() as od:
 
 # 15 forced model with zero free quota: says free-tier limit and reset time, not 'busy'
 code, out, err = run([YT, "--model", "gemini-2.5-pro"], {"gemini-2.5-pro": [(429, "You exceeded your current quota. limit: 0")]})
-check("forced model with no quota: free-tier limit + midnight Pacific, not 'busy'", code == 1 and "free-tier limit" in err and "midnight Pacific" in err and "busy" not in err.split("Detail:")[0], err[-300:])
+check("forced model with no quota: free-tier limit + midnight Pacific, not 'busy'", code == 1 and "free daily limit is used up" in err and "midnight Pacific" in err and "busy" not in err.split("Detail:")[0], err[-300:])
 
 # 16 git warning when the key file is inside a repo and not ignored
 import shutil
@@ -258,6 +266,7 @@ def tr_run(argv, info=None, nocap=False):
     real = (w.fetch_player, w.fetch_text, w.load_key)
     player = {"videoDetails": {"title": (info or {}).get("title", "A talk"), "lengthSeconds": "120", "shortDescription": ""},
               "captions": None if nocap else {"playerCaptionsTracklistRenderer": {"captionTracks": [{"languageCode": "en", "baseUrl": "https://example.invalid/t?v=1&fmt=srv3"}]}}}
+    w.get_transcript = REAL_GT
     w.fetch_player = lambda vid: player
     w.fetch_text = lambda url: (calls.append(url), CAP3)[1]
     def boom(): raise AssertionError("key lookup on the transcript route")
@@ -269,15 +278,16 @@ def tr_run(argv, info=None, nocap=False):
             code = w.main()
     finally:
         w.fetch_player, w.fetch_text, w.load_key = real
+        w.get_transcript = fake_get_transcript
     return code, out.getvalue(), err.getvalue(), calls
 
 code, out, err, calls = tr_run([YT, "--transcript"])
-check("--transcript with no key: exit 0, prints title, length, signals and timestamped text", code == 0 and "TITLE: A talk" in out and "LENGTH: 02:00" in out and "VISUAL SIGNALS:" in out and "[00:00] Hello & welcome second line" in out and "No Gemini key" not in out + err, out + err)
+check("--transcript with no key: exit 0, prints title, length and timestamped text, no routing signals", code == 0 and "TITLE: A talk" in out and "LENGTH: 02:00" in out and "VISUAL SIGNALS:" not in out and "[00:00] Hello & welcome second line" in out and "No Gemini key" not in out + err, out + err)
 check("--transcript never calls Gemini and strips fmt= from the caption url", not STATE["seen"] and calls and "fmt=" not in calls[0])
 code, out, err, calls = tr_run([YT, "--judge"])
-check("--judge prints the signals only, no transcript body, exit 0", code == 0 and "VISUAL SIGNALS:" in out and "TRANSCRIPT:" not in out)
+check("--judge (diagnostic) prints the stats only, no transcript body, exit 0", code == 0 and "VISUAL SIGNALS:" in out and "TRANSCRIPT:" not in out)
 code, out, err, calls = tr_run([YT, "--transcript"], nocap=True)
-check("no captions: exit 3 with a plain 'needs Gemini' message", code == 3 and "NO_TRANSCRIPT" in err and "Gemini" in err and "Traceback" not in err, err)
+check("--transcript, no captions: exit 3 with a plain message pointing at Gemini", code == 3 and "NO_TRANSCRIPT" in err and "Gemini" in err and "Traceback" not in err, err)
 code, out, err, calls = tr_run(["https://example.com/x", "--transcript"])
 check("--transcript on a non-YouTube link: exit 1, plain message", code == 1 and "YouTube link" in err)
 code, out, err, calls = tr_run(["/some/video.mp4", "--transcript"])
@@ -299,6 +309,7 @@ def fail_run(argv, player_exc=None, text_exc=None, text=CAP3):
     def ft(url):
         if text_exc: raise text_exc
         return text
+    w.get_transcript = REAL_GT
     w.fetch_player, w.fetch_text = fp, ft
     os.environ.pop("GEMINI_API_KEY", None)
     out, err = io.StringIO(), io.StringIO(); sys.argv = ["watch.py"] + argv
@@ -307,6 +318,7 @@ def fail_run(argv, player_exc=None, text_exc=None, text=CAP3):
             code = w.main()
     finally:
         w.fetch_player, w.fetch_text, w.load_key = real
+        w.get_transcript = fake_get_transcript
     return code, out.getvalue(), err.getvalue()
 code, out, err = fail_run([YT, "--transcript"], player_exc=w.FetchFailed("Couldn't reach YouTube (down)."))
 check("fetch failure: exit 4 (not 3), says it doesn't mean no captions, says retry or use Gemini, no paste step", code == 4 and "FETCH_FAILED" in err and "doesn't mean" in err and "Show transcript" not in err and "paste" not in err and "NO_TRANSCRIPT" not in err, err)
@@ -344,6 +356,40 @@ code, out, err = run([YT, "--fps", "0"])
 check("--fps 0: exit 1", code == 1 and not STATE["gen"])
 code, out, err = run([YT, "--fps", "5"], minutes=60)
 check("--fps 5 on a long video warns about quota", code == 0 and "quota" in err)
+
+# 20 default mode: Gemini AND transcript together, every YouTube run (JT 12-03)
+TR["mode"] = "ok"
+code, out, err = run([YT])
+check("default YouTube run: Gemini answer and transcript are both in the output", code == 0 and "=== GEMINI WATCH" in out and "=== TRANSCRIPT" in out and "[00:30] now click the gear icon" in out and len(STATE["gen"]) == 1, out)
+check("default run: Gemini section comes first, transcript after, no routing signals", out.index("=== GEMINI WATCH") < out.index("=== TRANSCRIPT") and "VISUAL SIGNALS" not in out)
+code, out, err = run([YT, "--start", "0:20", "--end", "0:40"])
+check("default run with a range: transcript is clipped to the same range", code == 0 and "now click the gear icon" in out and "Hello and welcome" not in out and "that's it" not in out, out)
+TR["mode"] = "nocap"
+code, out, err = run([YT])
+check("no captions: Gemini still runs, output says the transcript isn't available, exit 0", code == 0 and "=== GEMINI WATCH" in out and "Not available: this video has no captions" in out and "TRANSCRIPT:" in err and len(STATE["gen"]) == 1, out + err)
+TR["mode"] = "fail"
+code, out, err = run([YT])
+check("transcript fetch fails: Gemini still runs and the run isn't failed", code == 0 and "=== GEMINI WATCH" in out and "Not available" in out)
+TR["mode"] = "ok"
+code, out, err = run([YT, "--mode", "ask", "--question", "which tool?"])
+check("--mode ask on a YouTube link: Gemini only, no transcript block", code == 0 and "=== TRANSCRIPT" not in out and "=== GEMINI" not in out)
+tmp2 = tempfile.NamedTemporaryFile(suffix=".mp4", delete=False); tmp2.write(b"x" * 2048); tmp2.close()
+code, out, err = run([tmp2.name])
+check("local file: Gemini only, no transcript block, no transcript fetch", code == 0 and "=== TRANSCRIPT" not in out)
+os.unlink(tmp2.name)
+code, out, err = run([YT], {"gemini-flash-latest": [(429, "You exceeded your current quota, limit: 0")], "gemini-3.8-flash": [(429, "You exceeded your current quota, limit: 0")], "gemini-2.5-pro": [(429, "You exceeded your current quota, limit: 0")]})
+check("daily limit hit: exit 1 with the plain limit message (the agent then falls back to --transcript)", code == 1 and "free daily limit is used up" in err)
+check("daily limit hit: the plain line says it resets tomorrow", "resets tomorrow" in err)
+check("daily limit hit: progress saved and the message says the next run picks up", "Your place is saved" in err, err[-300:])
+_pf = os.path.join(os.path.dirname(SCRIPT), ".progress")
+check("daily limit hit: progress file holds the transcript", os.path.isdir(_pf) and any(f.endswith(".json") for f in os.listdir(_pf)))
+code, out, err = run([YT])
+check("rerun after the reset: reuses the saved transcript, finishes, and clears the progress file", code == 0 and "=== GEMINI WATCH" in out and "Picking up where the last run stopped" in err and not any(f.endswith(".json") for f in os.listdir(_pf)), err[-300:])
+import shutil as _sh; _sh.rmtree(_pf, ignore_errors=True)
+with tempfile.TemporaryDirectory() as d:
+    env = {k: v for k, v in os.environ.items() if "GEMINI" not in k and "GOOGLE_API" not in k}
+    r = subprocess.run([sys.executable, SCRIPT, "--help"], cwd=d, env=env, capture_output=True, text=True)
+    check("--help says Gemini plus transcript by default and --transcript is the fallback only", "FALLBACK ONLY" in " ".join(r.stdout.split()) and "free transcript comes with it" in " ".join(r.stdout.split()), r.stdout[:300])
 
 bad = [n for n, ok, _ in results if not ok]
 print(f"\n{len(results) - len(bad)}/{len(results)} passed")

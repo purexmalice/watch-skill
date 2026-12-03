@@ -1,6 +1,6 @@
 # Get a free Gemini key
 
-This is the free key that lets your AI actually watch videos: the clicks, settings and on-screen text. Your AI also knows when a video is talk-only and the transcript is enough, and it tells you each time which it used and why.
+This is the free key that lets your AI actually watch videos. Your AI can't, on its own. Gemini can, picture and sound: the clicks, settings and on-screen text. It's free (Google's free tier gives about 20 videos a day right now), and there's no card.
 
 1. Go to https://aistudio.google.com/apikey and sign in with a Google account.
 2. Accept the terms if it asks.

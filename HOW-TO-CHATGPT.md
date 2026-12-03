@@ -6,4 +6,4 @@ This is a skill for your agent, so a chat can't run it. Open Codex or Claude Cod
 
 Your agent does the rest, including the free Gemini key.
 
-Don't have one yet? Codex: https://openai.com/codex/ or Claude desktop app (Code tab): https://claude.com/download
+Don't have one yet? Codex: https://openai.com/codex, Claude Code: https://claude.com/claude-code, or Grok Build: https://grok.com/product/build

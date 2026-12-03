@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-"""watch.py - have Gemini watch a video and write down what it saw.
+"""watch.py - have Gemini watch a video (picture and sound) and pull its free transcript, together.
 
 Run these from the folder that holds this file (the watch folder). From the kit root, use watch/watch.py.
 
-  python3 watch.py "https://www.youtube.com/watch?v=..."            step-by-step method
+  python3 watch.py "https://www.youtube.com/watch?v=..."            DEFAULT: Gemini watches, plus the free transcript for exact wording
   python3 watch.py "https://youtu.be/..." --mode ask --question "What tool did they use?"
-  python3 watch.py ./recording.mp4 --mode steps                      local file
+  python3 watch.py ./recording.mp4 --mode steps                      local file (Gemini only, a file has no transcript)
   python3 watch.py --check                                           test your key
-  python3 watch.py "https://youtu.be/..." --transcript               free: captions plus visual signals, no key
-  python3 watch.py "https://youtu.be/..." --judge                    free: just the visual signals
+  python3 watch.py "https://youtu.be/..." --transcript               FALLBACK ONLY: transcript alone, no key, no Gemini
 
-Transcript first, Gemini only when the video has to be seen. --transcript and --judge need no key.
+Every video gets both: Gemini for what's on screen and said, the transcript for the exact words. --transcript is only for when
+Gemini can't run (no key yet, daily limit hit, too long). Exit 2 = no key. Exit 3 = no captions (--transcript only).
 Python standard library only. The Gemini key comes from GEMINI_API_KEY (environment) or a .env file
 next to this script. It is sent in the x-goog-api-key header and is never printed.
 """
@@ -55,6 +55,10 @@ KEY = None
 
 class WatchError(Exception):
     pass
+
+
+class QuotaError(WatchError):
+    """Gemini's free limit is used up (429). The transcript half is saved so the next run picks up from there."""
 
 
 def scrub(text):
@@ -423,12 +427,12 @@ def generate(models, parts, low_res, is_youtube=False, tries=3):
         if mi < len(models) - 1:
             say(f"{model} didn't work ({last[len(model)+2:len(model)+40] or 'no answer'}). Switching to {models[mi + 1]}...")
     if quota >= max(2, len(models) // 2) or (len(models) == 1 and quota >= 1):
-        raise WatchError("You've hit your Gemini free-tier limit. The free tier has a daily limit and a per-minute limit, and video uses a lot of both.\nThe daily limit resets at midnight Pacific time (3 a.m. Eastern). A per-minute limit clears in about a minute.\nIf you forced a model with --model, that model may have no free quota at all: leave --model off, or turn on billing in AI Studio.\nDetail: " + last)
+        raise QuotaError("Gemini's free daily limit is used up, it resets tomorrow. The free tier also has a per-minute limit, and video uses a lot of both.\nThe daily limit resets at midnight Pacific time (3 a.m. Eastern). A per-minute limit clears in about a minute.\nIf you forced a model with --model, that model may have no free quota at all: leave --model off, or turn on billing in AI Studio.\nDetail: " + last)
     raise WatchError(f"Gemini couldn't answer right now after trying {len(models)} model(s). Last error: {last}\nThis is usually Google being busy. Wait a few minutes and run it again.")
 
 
-# ---------------- transcript route (no key) ----------------
-EXIT_NO_TRANSCRIPT = 3   # no captions exist: the video needs Gemini
+# ---------------- transcript (free; the fallback, and the exact-words half of every run) ----------------
+EXIT_NO_TRANSCRIPT = 3   # no captions exist (--transcript only)
 EXIT_FETCH_FAILED = 4    # captions may exist but couldn't be fetched (network, or YouTube changed): retry, or use Gemini
 INNERTUBE = "https://www.youtube.com/youtubei/v1/player?prettyPrint=false"
 ANDROID = {"clientName": "ANDROID", "clientVersion": "20.10.38", "androidSdkVersion": 34, "hl": "en"}
@@ -605,7 +609,7 @@ def judge(info, cues=None):
             "examples": sorted(set(hits))[:6]}
 
 
-def transcript_text(info, a_start=None, a_end=None, body=True, header_extra=""):
+def transcript_text(info, a_start=None, a_end=None, body=True, header_extra="", signals=False):
     cues = [(t, x) for t, x in info["cues"] if (a_start is None or t >= a_start) and (a_end is None or t <= a_end)]
     j = judge(info, cues) if cues else judge(info)
     out = [f"TITLE: {info['title'] or 'unknown'}", f"LENGTH: {fmt_ts(info['seconds'])}"]
@@ -615,23 +619,71 @@ def transcript_text(info, a_start=None, a_end=None, body=True, header_extra=""):
         out.append("CHAPTERS:\n" + "\n".join(f"  [{fmt_ts(t)}] {c}" for t, c in info["chapters"]))
     if a_start is not None or a_end is not None:
         out.append(f"RANGE: {fmt_ts(a_start or 0)} to {fmt_ts(a_end) if a_end is not None else 'end'}")
-    out.append(f"VISUAL SIGNALS: {j['verdict']}  (evidence only, you make the call)")
-    out += [f"  - {r}" for r in j["reasons"]]
-    if j["examples"]:
-        out.append("  - phrases like: " + ", ".join(f'"{x}"' for x in j["examples"]))
+    if signals:
+        out.append(f"VISUAL SIGNALS: {j['verdict']}  (diagnostic only, not used to pick a route)")
+        out += [f"  - {r}" for r in j["reasons"]]
+        if j["examples"]:
+            out.append("  - phrases like: " + ", ".join(f'"{x}"' for x in j["examples"]))
     if body:
         out.append("\nTRANSCRIPT:")
         out += [f"[{fmt_ts(t)}] {x}" for t, x in group_lines(cues)]
     return "\n".join(out) + "\n"
 
 
+PROGRESS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".progress")
+
+
+def _progress_path(vid, start, end):
+    return os.path.join(PROGRESS_DIR, f"{vid}_{start or 0}_{end or 'end'}.json")
+
+
+def load_progress(vid, start, end):
+    """The transcript saved by a run that hit the daily limit, or None."""
+    try:
+        with open(_progress_path(vid, start, end), encoding="utf-8") as f:
+            return json.load(f).get("transcript")
+    except (OSError, ValueError):
+        return None
+
+
+def save_progress(vid, start, end, transcript):
+    try:
+        os.makedirs(PROGRESS_DIR, exist_ok=True)
+        with open(_progress_path(vid, start, end), "w", encoding="utf-8") as f:
+            json.dump({"video": vid, "start": start, "end": end, "transcript": transcript}, f)
+        return True
+    except OSError:
+        return False
+
+
+def clear_progress(vid, start, end):
+    try:
+        os.remove(_progress_path(vid, start, end))
+    except OSError:
+        pass
+
+
+
+def fetch_transcript_block(vid, start=None, end=None):
+    """The free transcript that rides along with Gemini on every YouTube run. Never fails the run: returns (text, None) or (None, why)."""
+    try:
+        info = get_transcript(vid)
+    except FetchFailed as e:
+        return None, f"couldn't fetch it this time ({e}). Gemini's breakdown still stands."
+    except NoTranscript:
+        return None, "this video has no captions. Gemini's breakdown still stands."
+    except (urllib.error.URLError, OSError, ValueError) as e:
+        return None, f"couldn't fetch it this time ({getattr(e, 'reason', e)}). Gemini's breakdown still stands."
+    return transcript_text(info, start, end, body=True, signals=False), None
+
+
 def run_transcript(a, src):
-    """--transcript / --judge. Needs no key. Exit 0, 1 (clear problem) or 3 (no captions: needs Gemini)."""
+    """--transcript / --judge. Needs no key. Exit 0, 1 (clear problem), 3 (no captions) or 4 (fetch failed)."""
     vid = youtube_id(src) if is_url(src) else None
     if not vid:
         what = "a YouTube link" if is_url(src) else "a YouTube link (a video file has no captions to read)"
         if not is_url(src):
-            print("watch.py: A video file has no transcript to read. This one needs Gemini to watch it. Add a Gemini key (HOW-TO-GET-A-GEMINI-KEY.md) and run it without --transcript.", file=sys.stderr)
+            print("watch.py: A video file has no transcript to read. Only Gemini can read this one. Add a Gemini key (HOW-TO-GET-A-GEMINI-KEY.md) and run it without --transcript.", file=sys.stderr)
             return EXIT_NO_TRANSCRIPT
         raise WatchError(f"The transcript route needs {what}, like https://www.youtube.com/watch?v=... or https://youtu.be/...")
     start, end = to_seconds(a.start), to_seconds(a.end)
@@ -640,16 +692,16 @@ def run_transcript(a, src):
     except FetchFailed as e:
         print(f"FETCH_FAILED: couldn't get the transcript. {e}\n"
               "This doesn't mean the video has no captions. Try again in a minute.\n"
-              "If it keeps failing, have Gemini watch the video instead (needs the free key).", file=sys.stderr)
+              "If it keeps failing, run it without --transcript so Gemini watches it (needs the free key).", file=sys.stderr)
         return EXIT_FETCH_FAILED
     except NoTranscript as e:
         t = e.info
         print("NO_TRANSCRIPT: this video has no captions, so there's no transcript to read."
               + (f" ({t['title']}, {fmt_ts(t['seconds'])})" if t.get("title") else "")
-              + "\nThis one needs Gemini to watch it. Run it without --transcript (you need a free Gemini key, see HOW-TO-GET-A-GEMINI-KEY.md).",
+              + "\nOnly Gemini can get anything from this one, because it hears and sees the video. Run it without --transcript (you need the free Gemini key, see HOW-TO-GET-A-GEMINI-KEY.md).",
               file=sys.stderr)
         return EXIT_NO_TRANSCRIPT
-    out = transcript_text(info, start, end, body=not a.judge)
+    out = transcript_text(info, start, end, body=not a.judge, signals=a.judge)
     if a.out:
         with open(a.out, "w", encoding="utf-8") as f:
             f.write(out)
@@ -660,7 +712,7 @@ def run_transcript(a, src):
 
 def main():
     global KEY
-    ap = argparse.ArgumentParser(description="Have Gemini watch a video (YouTube link or local file).")
+    ap = argparse.ArgumentParser(description="Gemini watches the video (picture and sound) and the free transcript comes with it. YouTube link or local file.")
     ap.add_argument("source", nargs="?", help="YouTube link or path to a video file")
     ap.add_argument("--mode", choices=["steps", "ask"], default="steps")
     ap.add_argument("--question", "-q", help="the question, for --mode ask")
@@ -673,8 +725,8 @@ def main():
     ap.add_argument("--check", action="store_true", help="test the key and list usable models, then stop")
     ap.add_argument("--delete", metavar="FILE_NAME", help="delete a file you uploaded to Gemini (for example files/abc123), then stop")
     ap.add_argument("--fps", type=float, help="frames per second Gemini looks at (default 1). Try 3 to 5 on short click-heavy parts. More frames use more of your quota")
-    ap.add_argument("--transcript", action="store_true", help="free, no key: print the YouTube captions plus visual signals (exit 3 = no captions)")
-    ap.add_argument("--judge", action="store_true", help="free, no key: print only the visual signals and a suggestion")
+    ap.add_argument("--transcript", action="store_true", help="FALLBACK ONLY, no key, no Gemini: print just the YouTube captions. Use it when Gemini can't run (no key yet, daily limit, private video). Exit 3 = no captions")
+    ap.add_argument("--judge", action="store_true", help="diagnostic: print only the transcript stats (words a minute, show-and-point phrases). Not used to pick a route")
     a = ap.parse_args()
 
     if (a.transcript or a.judge) and not a.check:
@@ -759,9 +811,22 @@ def main():
                 vm["fps"] = a.fps
             media["videoMetadata"] = vm
         prompt = STEPS_PROMPT if a.mode == "steps" else ASK_PROMPT.format(q=a.question)
+        tblock, tnote = None, None
+        if is_url(src) and a.mode == "steps":
+            tblock = load_progress(vid, start, end)
+            if tblock:
+                say("Picking up where the last run stopped: the transcript is already saved.")
+            else:
+                tblock, tnote = fetch_transcript_block(vid, start, end)
+            if tnote:
+                say(f"TRANSCRIPT: {tnote}")
         models = model_order(listed, a.model)
         try:
             model, text, usage = generate(models, [media, {"text": prompt}], low_res, is_url(src))
+        except QuotaError as e:
+            if tblock and save_progress(vid, start, end, tblock):
+                raise QuotaError(f"{e}\nYour place is saved. Run the same command after the reset and it picks up from here (the transcript is already done).")
+            raise
         finally:
             if uploaded and not a.keep:
                 if not delete_file(uploaded["name"]):
@@ -770,6 +835,9 @@ def main():
         if start is not None or end is not None:
             head += f"RANGE: {a.start or '0'} to {a.end or 'end'}\n"
         out = head + "\n" + text + "\n"
+        if is_url(src) and a.mode == "steps":
+            clear_progress(vid, start, end)
+            out = head + "\n=== GEMINI WATCH (picture and sound) ===\n" + text + "\n\n=== TRANSCRIPT (exact wording, free) ===\n" + (tblock if tblock else f"Not available: {tnote}\n")
         if a.out:
             with open(a.out, "w", encoding="utf-8") as f:
                 f.write(scrub(out))
