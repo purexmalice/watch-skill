@@ -13,7 +13,7 @@ description: Turns a video into a reusable skill. Gemini actually watches the vi
     On the video: tap "...more" under the title, then "Show transcript", copy it all, paste it here. Then use the eyes-closed rule below and build the skill from it.
   - For a video where you'd have to see the screen, send them to the agent route with a Gemini key.
 
-You can't watch video yourself. Gemini can: it sees every click, setting, layout and bit of on-screen text. That's the main thing this skill gives the person. Some videos are talk-only, though, and for those the transcript already has everything, so you skip Gemini and save their quota. `watch.py` does both. You choose, you tell the person which route you used and why, and you save what you learned as a skill they can reuse.
+You can't watch video yourself. Gemini can: it sees the clicks, settings and on-screen text. That's the main thing this skill gives the person. Some videos are talk-only, though, and for those the transcript already has everything, so you skip Gemini and save their quota. `watch.py` does both. You choose, you tell the person which route you used and why, and you save what you learned as a skill they can reuse.
 
 Talk like a person. Use contractions and plain words. No em dashes.
 

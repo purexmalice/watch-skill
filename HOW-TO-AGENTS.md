@@ -1,6 +1,6 @@
 # Watch for Claude Code, Claude Desktop (code), Codex and Hermes
 
-These agents can run code, so this is the full version. Gemini watches the video for you, every click, setting and bit of on-screen text. It also knows when it doesn't need to: for a talk or a podcast it reads the transcript instead. Either way it tells you which it used and why, then saves a skill file for you.
+These agents can run code, so this is the full version. Gemini watches the video for you, the clicks, settings and on-screen text. It also knows when it doesn't need to: for a talk or a podcast it reads the transcript instead. Either way it tells you which it used and why, then saves a skill file for you.
 
 ## Set up (3 minutes)
 You need a free Gemini key. It's what lets your AI actually watch videos. Get it first (see `HOW-TO-GET-A-GEMINI-KEY.md`), then do this.

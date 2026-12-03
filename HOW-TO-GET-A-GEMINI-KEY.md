@@ -1,6 +1,6 @@
 # Get a free Gemini key
 
-This is the free key that lets your AI actually watch videos: every click, setting and bit of on-screen text. Your AI also knows when a video is talk-only and the transcript is enough, and it tells you each time which it used and why. The paste routes use the free Gemini app and need no key.
+This is the free key that lets your AI actually watch videos: the clicks, settings and on-screen text. Your AI also knows when a video is talk-only and the transcript is enough, and it tells you each time which it used and why. The paste routes use the free Gemini app and need no key.
 
 1. Go to https://aistudio.google.com/apikey and sign in with a Google account.
 2. Accept the terms if it asks.

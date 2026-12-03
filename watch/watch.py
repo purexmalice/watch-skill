@@ -127,7 +127,9 @@ NO_KEY_MSG = """No Gemini key found. Setup takes about two minutes and it's free
   3. In the folder that holds watch.py, make a file named .env with one line:
        GEMINI_API_KEY=paste-your-key-here
      (or set GEMINI_API_KEY in your terminal before you run this).
-Then run the same command again. Don't paste the key into the chat."""
+Your AI can save the key into that file for you, or you can put it there yourself.
+If it ever leaks, delete it at https://aistudio.google.com/apikey and make a new one.
+Then run the same command again."""
 
 
 # ---------------- http ----------------

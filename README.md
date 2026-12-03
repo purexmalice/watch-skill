@@ -2,7 +2,7 @@
 
 Author: Electric Head (electrichead.ai). Version 1.1.
 
-Gemini watches the video for your AI. Every click, setting, layout and bit of on-screen text, with timestamps. Your AI turns it into a skill it can follow next time.
+Gemini watches the video for your AI. The clicks, settings and on-screen text, with timestamps. Your AI turns it into a skill it can follow next time.
 
 And it knows when it doesn't need to. For a talk or a podcast the transcript is enough, so it skips the watching, tells you which it used and why, and teaches you the difference as you go.
 
@@ -55,6 +55,7 @@ Free Gemini key: HOW-TO-GET-A-GEMINI-KEY.md
 - Gemini is busy a lot. The code route retries and switches models by itself. The paste routes might need a second try.
 - On Google's free tier, what you send may be used to improve Google's products and read by reviewers. Skip private video.
 - Check any number or setting in the finished skill against the video before you rely on it.
+- Very quick clicks can slip by, so check anything important against the video.
 
 ## Open source
 
